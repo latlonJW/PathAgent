@@ -1,0 +1,67 @@
+bu# PathAgent default configuration.
+# Override any field from the command line:  --set agent.max_tool_calls=3 run.exp=myexp
+
+paths:
+  data_dir: data/fb15k237          # train/valid/test.tsv + entity2text*.txt
+  work_dir: outputs                # everything produced by the pipeline
+
+data:
+  # Human-readable names / descriptions for Freebase MIDs (from the KG-BERT release).
+  entity_text_url: https://raw.githubusercontent.com/yao8839836/kg-bert/master/data/FB15k-237/entity2text.txt
+  entity_desc_url: https://raw.githubusercontent.com/yao8839836/kg-bert/master/data/FB15k-237/entity2textlong.txt
+
+rotate:                            # Sun et al. 2019 settings for FB15k-237 (tune on valid)
+  embedding_dim: 1000              # complex dimension
+  num_epochs: 300
+  batch_size: 1024
+  lr: 0.0001
+  num_negs: 256
+  margin: 9.0
+  adv_temperature: 1.0
+  eval_every: 25                   # early stopping frequency (epochs)
+  patience: 3
+  seed: 42
+
+retrieval:
+  top_k: 20                        # K candidates handed to the reranker
+  directions: [tail, head]         # (h,r,?) and (?,r,t); head queries become (t, ~r, ?)
+  batch_size: 256
+
+rules:
+  max_len: 2                       # path length (1 or 2 relations)
+  pairs_per_relation: 1000         # sampled (x,y) pairs to discover patterns
+  min_support: 5                   # pattern must connect >= this many sampled pairs
+  top_rules_per_relation: 20
+  conf_sample_sources: 200         # sampled source entities to estimate confidence
+  follow_cap: 5000                 # cap on reachable set size per source
+  min_conf: 0.01
+  seed: 0
+
+subset:
+  n_test: 1000
+  n_valid: 200
+  seed: 0
+
+agent:
+  max_tool_calls: 6                # T in the proposal (submit_ranking does not count)
+  max_turns: 10                    # hard cap on LLM turns
+  max_paths_per_candidate: 5
+  max_candidates_per_call: 20      # = retrieval.top_k, so one find_paths call can cover every candidate
+  info_top_relations: 8
+  desc_chars: 300
+  static_paths_per_candidate: 3    # for the llm_static baseline
+  keep_messages: true              # store full transcript in results
+
+llm:
+  backend: openai                  # openai (any OpenAI-compatible server: vLLM, Ollama, OpenAI) | mock
+  model: Qwen/Qwen2.5-7B-Instruct
+  base_url: http://localhost:8000/v1
+  api_key_env: OPENAI_API_KEY      # env var to read; "EMPTY" is fine for vLLM
+  temperature: 0.0
+  max_tokens: 1024
+  tool_choice: auto                # "required" if your server supports it
+  cache_path: outputs/llm_cache.sqlite
+
+run:
+  exp: qwen7b                      # namespace: outputs/runs/<exp>/<split>/  (one per LLM / setting)
+  workers: 8                       # concurrent queries (LLM server handles batching)

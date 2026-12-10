@@ -1,0 +1,9 @@
+numpy
+pyyaml
+tqdm
+openai>=1.40        # any OpenAI-compatible endpoint (vLLM / OpenAI)
+matplotlib          # scripts/10_plots.py
+pytest
+torch               # RotatE (steps 2-3)
+pykeen>=1.10
+# vllm              # local LLM server; separate env recommended
